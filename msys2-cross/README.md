@@ -6,3 +6,4 @@
   > Has been fixed upstream in r17-4650-g4a0bca2e9e9193
 - Drop `0101-Cygwin-enable-libgccjit-not-just-for-MingW.patch`
   > Has been fixed upstream in r17-5417-gfbbe6708ef01b2
+- Refresh `0007-Cygwin-__cxa-atexit.patch` for r17-6691-ga32ff1ce797ac1.

@@ -4,8 +4,8 @@ Date: Thu, 30 Oct 2014 17:15:02 +0800
 Subject: [PATCH 08/12] Cygwin: __cxa-atexit
 
 ---
- gcc/config.gcc                        | 1 +
- libgcc/config/i386/cygming-crtbegin.c | 7 +++++++
+ gcc/config.gcc                         | 1 +
+ libgcc/config/mingw/cygming-crtbegin.c | 7 +++++++
  2 files changed, 8 insertions(+)
 
 diff --git a/gcc/config.gcc b/gcc/config.gcc
@@ -20,10 +20,10 @@ index 5725704e06b..96a8bc2a882 100644
  	;;
  mn10300-*-*)
  	tm_file="elfos.h newlib-stdint.h ${tm_file}"
-diff --git a/libgcc/config/i386/cygming-crtbegin.c b/libgcc/config/i386/cygming-crtbegin.c
+diff --git a/libgcc/config/mingw/cygming-crtbegin.c b/libgcc/config/mingw/cygming-crtbegin.c
 index f742a3be2cd..ec4616fbc78 100644
---- a/libgcc/config/i386/cygming-crtbegin.c
-+++ b/libgcc/config/i386/cygming-crtbegin.c
+--- a/libgcc/config/mingw/cygming-crtbegin.c
++++ b/libgcc/config/mingw/cygming-crtbegin.c
 @@ -103,6 +103,9 @@ void *__dso_handle = &__ImageBase;
  void *__dso_handle = 0;
  #endif
