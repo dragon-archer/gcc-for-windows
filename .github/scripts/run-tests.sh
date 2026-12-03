@@ -3,18 +3,17 @@ set -euo pipefail
 
 combination=${1:?combination is required}
 environment=${2:?environment is required}
-repo_root=$(pwd)
+repo_root=${PWD}
 test_root=${repo_root}/tests
 work_root=${repo_root}/work/tests
-mkdir -p "${work_root}"
-mkdir -p artifacts/logs
+mkdir -p "${work_root}" artifacts/logs
 exec > >(tee artifacts/logs/tests.log) 2>&1
 
 case ${combination} in
   msys2|msys2-cross|mingw)
     set +u
     source /usr/share/makepkg/util.sh
-    source_makepkg_config /etc/makepkg.conf
+    source_makepkg_config
     set -u
     ;;
   cygwin|cygwin-cross)
@@ -26,20 +25,19 @@ case ${combination} in
 esac
 
 case ${combination}:${environment} in
-  ubuntu:x86_64-linux-gnu) CC=gcc; CXX=g++ ;;
-  msys2:*) CC=/usr/bin/gcc; CXX=/usr/bin/g++ ;;
-  mingw:*) CC=${MINGW_PREFIX}/bin/gcc; CXX=${MINGW_PREFIX}/bin/g++ ;;
-  msys2-cross:mingw32) CC=/opt/bin/i686-w64-mingw32-gcc; CXX=/opt/bin/i686-w64-mingw32-g++ ;;
-  msys2-cross:mingw64) CC=/opt/bin/x86_64-w64-mingw32-gcc; CXX=/opt/bin/x86_64-w64-mingw32-g++ ;;
-  msys2-cross:ucrt64) CC=/opt/bin/x86_64-w64-mingw32ucrt-gcc; CXX=/opt/bin/x86_64-w64-mingw32ucrt-g++ ;;
-  cygwin:*) CC=/usr/bin/gcc; CXX=/usr/bin/g++ ;;
+  ubuntu:*) CC=gcc ;;
+  msys2:*|cygwin:*) CC=/usr/bin/gcc ;;
+  mingw:*) CC=${MINGW_PREFIX}/bin/gcc ;;
+  msys2-cross:mingw32) CC=/opt/bin/i686-w64-mingw32-gcc ;;
+  msys2-cross:mingw64) CC=/opt/bin/x86_64-w64-mingw32-gcc ;;
+  msys2-cross:ucrt64) CC=/opt/bin/x86_64-w64-mingw32ucrt-gcc ;;
   cygwin-cross:*)
     CC=/usr/bin/x86_64-w64-mingw32-gcc
-    CXX=/usr/bin/x86_64-w64-mingw32-g++
     export PATH=/usr/x86_64-w64-mingw32/sys-root/mingw/bin:${PATH}
     ;;
   *) exit 2 ;;
 esac
+CXX=${CC/%gcc/g++}
 if [[ ${combination} == msys2-cross ]]; then
   source "${repo_root}/work/sources/${combination}.env"
   target=${CC##*/}
@@ -50,6 +48,10 @@ export CC CXX CFLAGS="${CFLAGS:-}" CXXFLAGS="${CXXFLAGS:-}"
 export TEST_COMBINATION=${combination} TEST_ENVIRONMENT=${environment}
 "${CC}" --version
 "${CC}" -x c++ /dev/null -E -v
+
+compile_test() {
+  "${CC}" ${CFLAGS} "${SOURCE}" -o "${OUTPUT}"
+}
 
 status=0
 shopt -s nullglob
@@ -71,18 +73,12 @@ for test_script in "${test_scripts[@]}"; do
       SOURCE=${test_root}/00-sanity/skip.c
     fi
     : "${SOURCE:?test script must set SOURCE}"
-    if declare -F compile_test >/dev/null; then
-      compile_test
-    else
-      "${CC}" ${CFLAGS} "${SOURCE}" -o "${OUTPUT}"
-    fi
-    compile_status=$?
-    if (( compile_status != 0 )); then
-      printf 'FAIL %s: compilation returned %s\n' "${test_name}" "${compile_status}"
+    compile_test || {
+      printf 'FAIL %s: compilation returned %s\n' "${test_name}" "$?"
       exit 1
-    fi
-    "${OUTPUT}"
-    run_status=$?
+    }
+    run_status=0
+    "${OUTPUT}" || run_status=$?
     case ${run_status} in
       0) printf 'PASS %s\n' "${test_name}" ;;
       77) printf 'SKIP %s\n' "${test_name}" ;;
