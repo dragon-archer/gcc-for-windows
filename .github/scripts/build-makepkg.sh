@@ -13,16 +13,6 @@ shopt -s nullglob
 common_patches=("${repo_root}"/patches/*.patch)
 export GCC_PKGREL=${#common_patches[@]}
 
-case ${GCC_COMBINATION}:${GCC_ENVIRONMENT} in
-  msys2:msys|msys2-cross:mingw32|msys2-cross:mingw64|msys2-cross:ucrt64)
-    makepkg_command=makepkg
-    ;;
-  mingw:mingw32|mingw:mingw64|mingw:ucrt64)
-    makepkg_command=makepkg-mingw
-    ;;
-  *) echo 'Unsupported build combination/environment.' >&2; exit 1 ;;
-esac
-
 msys_root=$(cygpath -m /)
 build_dir=$(cygpath -u "${msys_root%%/*}/gcc-build")
 printf 'GFW_BUILD_ROOT=%s\n' "$(cygpath -m "${build_dir}")" >> "${GITHUB_ENV}"
@@ -37,4 +27,4 @@ cd "${build_dir}"
 printf '\nsource "${startdir}/ci-overrides.sh"\n' >> PKGBUILD
 cp PKGBUILD ci-overrides.sh "${LOGDEST}/"
 cp "${source_artifacts}/${GCC_COMBINATION}.tar.xz" "gcc-${GCC_PKGVER}.tar.xz"
-"${makepkg_command}" -CfLrs --noconfirm
+makepkg -CfLrs --noconfirm

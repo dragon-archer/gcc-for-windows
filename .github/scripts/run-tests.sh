@@ -14,11 +14,7 @@ case ${combination} in
   msys2|msys2-cross|mingw)
     set +u
     source /usr/share/makepkg/util.sh
-    if [[ ${combination} == mingw ]]; then
-      source_makepkg_config /etc/makepkg_mingw.conf
-    else
-      source_makepkg_config /etc/makepkg.conf
-    fi
+    source_makepkg_config /etc/makepkg.conf
     set -u
     ;;
   cygwin|cygwin-cross)

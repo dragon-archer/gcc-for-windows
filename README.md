@@ -13,7 +13,7 @@ This repository automates the preparation of GCC source snapshots and manages bu
 | :--- | :--- | :--- | :--- | :--- |
 | **MSYS2** | MSYS2 | Native MSYS2 | `makepkg` | [![MSYS2][status-msys2]][ci] |
 | **MSYS2 Cross** | MSYS2 | MinGW-w64 | `makepkg` | [![MINGW32][status-msys2-cross-mingw32]][ci] [![MINGW64][status-msys2-cross-mingw64]][ci] [![UCRT64][status-msys2-cross-ucrt64]][ci] |
-| **MinGW** | MinGW-w64 | Native MinGW-w64 | `makepkg-mingw` | [![MINGW32][status-mingw-mingw32]][ci] [![MINGW64][status-mingw-mingw64]][ci] [![UCRT64][status-mingw-ucrt64]][ci] |
+| **MinGW** | MinGW-w64 | Native MinGW-w64 | `makepkg` | [![MINGW32][status-mingw-mingw32]][ci] [![MINGW64][status-mingw-mingw64]][ci] [![UCRT64][status-mingw-ucrt64]][ci] |
 | **Cygwin** | Cygwin | Native Cygwin | `cygport` | [![Cygwin][status-cygwin]][ci] |
 | **Cygwin Cross** | Cygwin | Win64 (MinGW) | `cygport` | [![Win64][status-cygwin-cross]][ci] |
 | **Linux (Control)** | Ubuntu | x86_64-linux | `configure/make` | [![Ubuntu][status-ubuntu]][ci] |
