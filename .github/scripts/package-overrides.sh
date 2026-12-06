@@ -15,7 +15,5 @@ fi
 if [[ ${GCC_COMBINATION} == msys2-cross ]]; then
   _targetpkgs=("${_mingw_suff}-${GCC_ENVIRONMENT}-${_realname}")
   pkgname=("${_targetpkgs[@]}")
-  for dependency_index in "${!makedepends[@]}"; do
-    makedepends[dependency_index]=${makedepends[dependency_index]/${_mingw_suff}-/${_mingw_suff}-${GCC_ENVIRONMENT}-}
-  done
+  makedepends=("${makedepends[@]/${_mingw_suff}-/${_mingw_suff}-${GCC_ENVIRONMENT}-}")
 fi

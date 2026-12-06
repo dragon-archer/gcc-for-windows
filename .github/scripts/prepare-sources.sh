@@ -56,7 +56,14 @@ for combination in "${combinations[@]}"; do
         datestamp=$(date -u -r "${source_dir}/gcc/BASE-VER" +%Y%m%d)
       fi
       pkgver=${basever}+${datestamp}
-      bash .github/scripts/apply-patches.sh "${source_dir}" "${repo_root}/patches"
+      (
+        export LC_ALL=C
+        shopt -s nullglob
+        for patch_file in "${repo_root}"/patches/*.patch; do
+          echo "Applying common patch: ${patch_file}"
+          patch -d "${source_dir}" -Np1 -i "${patch_file}"
+        done
+      )
       archive_dir=${repo_root}/work/archive-${combination}
       mkdir -p "${archive_dir}"
       mv "${source_dir}" "${archive_dir}/gcc-${pkgver}"
