@@ -82,7 +82,7 @@ for package in "${packages[@]}"; do
       echo "::group::[runtime-dependencies] ${package}"
       while IFS= read -r binary; do
         echo "${binary}:"
-        cygcheck "${binary}" | grep -iv 'windows\|api-ms\|ext-ms\|HvsiFileTrust\|PdmUtilities\|wpaxholder\|AzureAttest\|SAMSRV\|LSASRV' || true
+        cygcheck "${binary}" | grep -iv 'windows\|api-ms\|ext-ms\|HvsiFileTrust\|PdmUtilities\|wpaxholder\|AzureAttest\|WTDSENSOR\|wtdccm\|SAMSRV\|LSASRV' || true
       done < <(grep -iE '\.(exe|dll|pyd)$' "${prefix}-installed.files")
       echo '::endgroup::'
       ;;

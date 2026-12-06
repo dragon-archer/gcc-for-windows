@@ -43,7 +43,7 @@ for package_file in artifacts/packages/*.pkg.tar.*; do
   echo "::group::[runtime-dependencies] ${package}"
   while IFS= read -r binary; do
     echo "${binary}:"
-    ntldd -M "${binary}" | grep -iv 'windows\|api-ms\|ext-ms\|HvsiFileTrust\|PdmUtilities\|wpaxholder\|AzureAttest\|SAMSRV\|LSASRV' || true
+    ntldd -M "${binary}" | grep -iv 'windows\|api-ms\|ext-ms\|HvsiFileTrust\|PdmUtilities\|wpaxholder\|AzureAttest\|WTDSENSOR\|wtdccm\|SAMSRV\|LSASRV' || true
   done < <(pacman -Qlq "${package}" | grep -iE '\.(exe|dll|pyd)$')
   echo '::endgroup::'
 done
