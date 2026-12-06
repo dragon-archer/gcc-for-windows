@@ -69,9 +69,7 @@ jobs:
         run: pacman -U --noconfirm artifacts/packages/*.pkg.tar.*
 
       - name: Compare packages with official repository
-        env:
-          COMBINATION: ${{ inputs.combination }}
-        run: bash .github/scripts/report-makepkg.sh "$COMBINATION"
+        run: bash .github/scripts/report-makepkg.sh
 
       - name: Run smoke tests
         env:

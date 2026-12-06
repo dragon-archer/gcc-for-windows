@@ -1,57 +1,41 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-combination=${1:?combination is required}
 export LC_ALL=C
-repository=msys
-if [[ ${combination} == mingw ]]; then
-  repository=${MSYSTEM,,}
-  dependency_tool=${MINGW_PREFIX}/bin/ntldd
-  dependency_package=${MINGW_PACKAGE_PREFIX}-ntldd
-elif [[ ${combination} == msys2-cross ]]; then
-  dependency_tool=/ucrt64/bin/ntldd
-  dependency_package=mingw-w64-ucrt-x86_64-ntldd
-fi
+repository=${MSYSTEM,,}
 
 report_dir=artifacts/logs/package-reports
 mkdir -p "${report_dir}"
 exec > >(tee "${report_dir}/report.log") 2>&1
 
 pacman --noconfirm -Fy
-if [[ ${combination} != msys2 ]]; then
-  pacman -S --needed --noconfirm "${dependency_package}"
-fi
+pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-ntldd
 
 normalize_version() {
-  local version=${1%%+*} path
+  local version path
+  version=$(sed -n 's/^Version *: *//p' <<< "$1")
+  version=${version#*~}
+  version=${version%-*}
+  version=${version%%+*}
   while IFS= read -r path; do
     printf '%s\n' "${path//"${version}"/PKGVER}"
   done
 }
 
 for package_file in artifacts/packages/*.pkg.tar.*; do
-  package=$(pacman -Qp "${package_file}" | cut -d ' ' -f 1)
-  new_version=$(pacman -Qp "${package_file}" | cut -d ' ' -f 2)
-  new_version=${new_version%-*}
-  new_version=${new_version#*~}
+  [[ ${package_file} == *.sig ]] && continue
+  built=$(pacman -Qip "${package_file}" | sed '/Compressed Size/d')
+  package=$(sed -n 's/^Name *: *//p' <<< "${built}")
 
-  if pacman -Si "${repository}/${package}" > "${report_dir}/${package}-official.meta"; then
-    old_version=$(sed -n 's/^Version[[:space:]]*:[[:space:]]*//p' "${report_dir}/${package}-official.meta")
-    old_version=${old_version%-*}
-    old_version=${old_version#*~}
-
+  if official=$(pacman -Si "${repository}/${package}" | sed '/Download Size/d'); then
     echo "::group::[meta-diff] ${package}"
-    sed -i '/Download Size/d' "${report_dir}/${package}-official.meta"
-    pacman -Qip "${package_file}" | sed '/Compressed Size/d' > "${report_dir}/${package}-built.meta"
-    diff -u "${report_dir}/${package}-official.meta" "${report_dir}/${package}-built.meta" || true
+    diff -u <(printf '%s\n' "${official}") <(printf '%s\n' "${built}") || true
     echo '::endgroup::'
 
     echo "::group::[file-diff] ${package}"
-    pacman -Fl "${repository}/${package}" | sed 's|^[^ ]* |/|' |
-      normalize_version "${old_version}" | sort > "${report_dir}/${package}-official.files"
-    pacman -Qlq "${package}" | normalize_version "${new_version}" |
-      sort > "${report_dir}/${package}-built.files"
-    diff -u "${report_dir}/${package}-official.files" "${report_dir}/${package}-built.files" || true
+    diff -u \
+      <(pacman -Fl "${repository}/${package}" | sed 's|^[^ ]* |/|' | normalize_version "${official}" | sort) \
+      <(pacman -Qlqp "${package_file}" | normalize_version "${built}" | sort) || true
     echo '::endgroup::'
   else
     echo "No official ${repository}/${package} baseline; skipping package comparison."
@@ -59,17 +43,8 @@ for package_file in artifacts/packages/*.pkg.tar.*; do
 
   echo "::group::[runtime-dependencies] ${package}"
   while IFS= read -r binary; do
-    case ${binary,,} in
-      *.exe|*.dll|*.pyd)
-        echo "${binary}:"
-        if [[ ${combination} == msys2 ]]; then
-          ldd "${binary}" || true
-        else
-          "${dependency_tool}" -R "${binary}" |
-            grep -viE 'ext-ms|api-ms|[\\/]windows[\\/]' || true
-        fi
-        ;;
-    esac
-  done < <(pacman -Qlq "${package}")
+    echo "${binary}:"
+    /ucrt64/bin/ntldd -M "${binary}" | grep -iv 'windows\|api-ms\|ext-ms\|HvsiFileTrust\|PdmUtilities\|wpaxholder\|AzureAttest\|SAMSRV\|LSASRV' || true
+  done < <(pacman -Qlq "${package}" | grep -iE '\.(exe|dll|pyd)$')
   echo '::endgroup::'
 done
