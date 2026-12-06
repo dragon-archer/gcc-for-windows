@@ -86,7 +86,7 @@ jobs:
   publish-pacman-repo:
     name: Publish nightly pacman repository
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [ubuntu, msys2, msys2-cross, mingw, cygwin, cygwin-cross]
+    needs: [msys2, msys2-cross, mingw]
     runs-on: ubuntu-latest
     permissions:
       contents: write
