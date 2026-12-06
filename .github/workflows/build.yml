@@ -82,3 +82,85 @@ jobs:
     uses: ./.github/workflows/cygport.yml
     with:
       combination: cygwin-cross
+
+  publish-pacman-repo:
+    name: Publish nightly pacman repository
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [ubuntu, msys2, msys2-cross, mingw, cygwin, cygwin-cross]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: pacman-repo
+      queue: max
+    defaults:
+      run:
+        shell: bash
+    env:
+      RELEASE_TAG: nightly-pacman
+      ARTIFACT_DIR: ${{ github.workspace }}/work/pacman-artifacts
+      STAGE_DIR: ${{ github.workspace }}/work/pacman-publish
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Check out pacman-repo
+        uses: actions/checkout@v7
+        with:
+          ref: pacman-repo
+          path: pacman-repo
+
+      - name: Verify nightly release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! release_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" |
+            jq -er 'select(.draft == false and .immutable != true) | .id'); then
+            echo "Publish a mutable release for the $RELEASE_TAG tag before publishing packages." >&2
+            exit 1
+          fi
+          echo "id=$release_id" >> "$GITHUB_OUTPUT"
+
+      - name: Download pacman packages
+        uses: actions/download-artifact@v8
+        with:
+          pattern: '{msys2-*,mingw-*}-packages'
+          path: ${{ env.ARTIFACT_DIR }}
+
+      - name: Generate pacman databases and asset references
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pacman-package-manager makepkg libarchive-tools
+          bash .github/scripts/prepare-pacman-repo.sh "$ARTIFACT_DIR" "$STAGE_DIR"
+
+      - name: Upload packages to the nightly release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$RELEASE_TAG" "$STAGE_DIR"/assets/*.pkg.tar.* --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Commit and push pacman indexes
+        working-directory: pacman-repo
+        run: |
+          cp -- "$STAGE_DIR"/index/* .
+          git add -- gcc-for-windows.db gcc-for-windows.files packages.tsv
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit --allow-empty -m "Publish GCC nightly for $GITHUB_SHA" \
+                     -m "Main commit: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA" \
+                     -m "GitHub Actions: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT"
+          git push origin HEAD:refs/heads/pacman-repo
+
+      - name: Remove obsolete nightly assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.release.outputs.id }}
+        run: |
+          assets=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets" \
+            --jq '.[] | [.id, .name] | @tsv')
+          while IFS=$'\t' read -r asset_id name; do
+            if [[ -n $asset_id && ! -f "$STAGE_DIR/assets/$name" ]]; then
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id"
+            fi
+          done <<< "$assets"

@@ -48,6 +48,19 @@ GitHub Actions produces several types of artifacts for each run:
 
 Source artifacts are retained for 7 days; all other packages and logs are retained for 14 days.
 
+## Nightly Pacman Repository
+
+After a `main` build passes all jobs, CI uploads its MSYS2 and MinGW packages
+to the [`nightly-pacman`](https://github.com/dragon-archer/gcc-for-windows/releases/tag/nightly-pacman) Release.
+It publishes a single pacman repository, `[gcc-for-windows]`, by committing its
+database, file index, and package URLs to the
+[`pacman-repo` branch](https://github.com/dragon-archer/gcc-for-windows/tree/pacman-repo).
+Each commit links to the source commit on `main` and the GitHub Actions run attempt.
+Ubuntu and Cygwin downloads remain available through Actions artifacts.
+
+See the [nightly repository README](https://github.com/dragon-archer/gcc-for-windows/blob/pacman-repo/README.md)
+for the `/etc/pacman.conf` setup and installation commands.
+
 ## Build Pipeline Workflow
 
 Each push or pull request initiates the following workflow:
@@ -55,6 +68,7 @@ Each push or pull request initiates the following workflow:
 1. **Preparation**: Download or restore GCC source archives, apply common patches, and publish the prepared source artifact.
 2. **Parallel Compilation**: Downstream jobs fetch the prepared source and execute native build commands (`makepkg`, `cygport`, or `make`).
 3. **Packaging & Validation**: The toolchain creates installable packages, installs them, and runs integrated smoke tests.
+4. **Nightly Publication**: Successful `main` runs publish pacman package archives and update the repository indexes.
 
 The CI automates these invocations:
 
