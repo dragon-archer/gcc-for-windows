@@ -9,7 +9,6 @@ mkdir -p "${report_dir}"
 exec > >(tee "${report_dir}/report.log") 2>&1
 
 pacman --noconfirm -Fy
-pacman -S --needed --noconfirm mingw-w64-ucrt-x86_64-ntldd
 
 normalize_version() {
   local version path
@@ -44,7 +43,7 @@ for package_file in artifacts/packages/*.pkg.tar.*; do
   echo "::group::[runtime-dependencies] ${package}"
   while IFS= read -r binary; do
     echo "${binary}:"
-    /ucrt64/bin/ntldd -M "${binary}" | grep -iv 'windows\|api-ms\|ext-ms\|HvsiFileTrust\|PdmUtilities\|wpaxholder\|AzureAttest\|SAMSRV\|LSASRV' || true
+    ntldd -M "${binary}" | grep -iv 'windows\|api-ms\|ext-ms\|HvsiFileTrust\|PdmUtilities\|wpaxholder\|AzureAttest\|SAMSRV\|LSASRV' || true
   done < <(pacman -Qlq "${package}" | grep -iE '\.(exe|dll|pyd)$')
   echo '::endgroup::'
 done

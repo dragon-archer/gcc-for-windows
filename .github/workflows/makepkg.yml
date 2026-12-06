@@ -36,7 +36,7 @@ jobs:
         with:
           msystem: ${{ startsWith(inputs.combination, 'msys') && 'MSYS' || matrix.environment }}
           update: true
-          install: base-devel flex bison
+          install: base-devel flex bison ntldd
 
       - name: Download prepared sources
         uses: actions/download-artifact@v8
