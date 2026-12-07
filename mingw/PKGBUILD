@@ -110,7 +110,6 @@ source=(
   0025-libgfortran-Copy-LC_NUMERIC-string-for-formatted-IO.patch
   0140-gcc-diagnostic-color.patch
   1000-MSYS2-Set-STANDARD_STARTFILE_PREFIX_1-to-lib.patch
-  3001-fix-codeview-crashes.patch
 )
 sha256sums=('e6738e29597f733270731aa90600f37ffdc045079dfc27ec7e8192cc81085c3e'
             'SKIP'
@@ -121,8 +120,7 @@ sha256sums=('e6738e29597f733270731aa90600f37ffdc045079dfc27ec7e8192cc81085c3e'
             '976d14f803a211b19d9bf0169c08d4fde05af5cc18073f2fc8efc9a3cb17890a'
             'f591efc820a2c72aefb83179f7cbd3f4654231b68700486bd04ee32e2db61de5'
             'c94004dab1685a6fa9124de86aae742df4136a2e9ff5d5e1ad87ecdc35fbcef4'
-            'ad71bc58d9ad3927893a0ce443a03c770d4f9ba5ebc8dc6943ed3c59b4823858'
-            '623dccf6fdf33c54019a5ac38fe6a55c48bd88d88dc5762a78db052fe55fd3b2')
+            'ad71bc58d9ad3927893a0ce443a03c770d4f9ba5ebc8dc6943ed3c59b4823858')
 validpgpkeys=(
   F3691687D867B81B51CE07D9BBE43771487328A9 # bpiotrowski@archlinux.org
   86CFFCA918CF3AF47147588051E8B148A9999C34 # evangelos@foutrelis.com
@@ -160,10 +158,6 @@ prepare() {
   # based on https://github.com/BurntSushi/ripgrep/issues/94#issuecomment-261761687
   apply_patch_with_msg \
     0140-gcc-diagnostic-color.patch
-
-  # https://gcc.gnu.org/bugzilla/show_bug.cgi?id=120051
-  apply_patch_with_msg \
-    3001-fix-codeview-crashes.patch
 
   autoreconf -fiv
 }

@@ -6,4 +6,5 @@
   > They are already applied for GCC 17.
 - Drop `0021-bootstrap-gnattools-Pass-target-sysroot-flags-to-boo.patch`
   > Has been fixed upstream in r17-6361-g7cd316dfa1e1b7
-- Refresh `3001-fix-codeview-crashes.patch` for several GCC 17 updates.
+- Drop `3001-fix-codeview-crashes.patch`
+  > Has been fixed upstream by several GCC 17 updates.
