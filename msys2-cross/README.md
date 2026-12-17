@@ -2,8 +2,10 @@
 
 - Introduce `_pkgver` for the GCC version and use it instead of `pkgver` in the version-specific runtime library and executable paths.
   > Can be upstreamed on next cleanup.
-- Drop `0200-add-m-no-align-vector-insn-option-for-i386.patch`
-  > Has been fixed upstream in r17-4650-g4a0bca2e9e9193
+- Dropped `--with-pkgversion` and `--with-bugurl` to avoid confusion.
+- Dropped `--disable-win32-registry` since it's the default in GCC 17.
+- Dropped all TO-DROP patches.
+  > They are already applied for GCC 17.
 - Drop `0101-Cygwin-enable-libgccjit-not-just-for-MingW.patch`
   > Has been fixed upstream in r17-5417-gfbbe6708ef01b2
 - Refresh `0007-Cygwin-__cxa-atexit.patch` for r17-6691-ga32ff1ce797ac1.
