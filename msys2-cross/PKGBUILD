@@ -182,9 +182,9 @@ _package() {
   make DESTDIR="${pkgdir}" install
 
   # aarch64-w64-mingw32 doesn't ship libgcc_s now
-  mv -v "${pkgdir}/opt/lib/gcc/${_target}/lib/libgcc_s.a" "${pkgdir}/opt/lib/gcc/${_target}/${pkgver}/" || true
-  mv -v "${pkgdir}/opt/lib/gcc/${_target}"/libgcc*.dll "${pkgdir}/opt/lib/gcc/${_target}/${pkgver}/" || true
-  for _f in "${pkgdir}/opt/bin"/*.exe "${pkgdir}/opt/lib/gcc/${_target}/${pkgver}"/*.exe; do
+  mv -v "${pkgdir}/opt/lib/gcc/${_target}/lib/libgcc_s.a" "${pkgdir}/opt/lib/gcc/${_target}/${_pkgver}/" || true
+  mv -v "${pkgdir}/opt/lib/gcc/${_target}"/libgcc*.dll "${pkgdir}/opt/lib/gcc/${_target}/${_pkgver}/" || true
+  for _f in "${pkgdir}/opt/bin"/*.exe "${pkgdir}/opt/lib/gcc/${_target}/${_pkgver}"/*.exe; do
     strip -s "${_f}"
   done
   rm -vrf "${pkgdir}/opt/share"
