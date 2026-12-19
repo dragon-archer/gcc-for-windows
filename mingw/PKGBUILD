@@ -83,19 +83,8 @@ makedepends=(
   "${MINGW_PACKAGE_PREFIX}-gcc"
   $([[ "$_enable_ada" == "yes" ]] && echo "${MINGW_PACKAGE_PREFIX}-gcc-ada")
   $([[ "$_enable_rust" == "yes" ]] && echo "${MINGW_PACKAGE_PREFIX}-gcc-rust")
-  "${MINGW_PACKAGE_PREFIX}-binutils"
-  "${MINGW_PACKAGE_PREFIX}-crt"
-  "${MINGW_PACKAGE_PREFIX}-headers"
-  "${MINGW_PACKAGE_PREFIX}-gmp"
-  "${MINGW_PACKAGE_PREFIX}-isl"
-  "${MINGW_PACKAGE_PREFIX}-mpc"
-  "${MINGW_PACKAGE_PREFIX}-mpfr"
   $([[ "$_enable_gdb" == "yes" ]] && echo "${MINGW_PACKAGE_PREFIX}-python")
   $([[ "$_enable_doc" == "yes" ]] && echo "${MINGW_PACKAGE_PREFIX}-texinfo")
-  "${MINGW_PACKAGE_PREFIX}-windows-default-manifest"
-  "${MINGW_PACKAGE_PREFIX}-winpthreads"
-  "${MINGW_PACKAGE_PREFIX}-zlib"
-  "${MINGW_PACKAGE_PREFIX}-zstd"
   $([[ -z ${_snapshot} ]] || echo 'bison' 'flex')
 )
 options=('!emptydirs')
@@ -251,6 +240,7 @@ build() {
     --disable-symvers \
     --with-system-zlib \
     --with-isl \
+    --with-zstd \
     "${_extra_config[@]}"
 
   # While we're debugging -fopenmp problems at least.
@@ -332,10 +322,7 @@ package_gcc() {
   provides=("${MINGW_PACKAGE_PREFIX}-cc")
   conflicts=(
     $([[ "$_enable_ada" == "yes" ]] || echo "${MINGW_PACKAGE_PREFIX}-gcc-ada")
-    $([[ "$_enable_fortran" == "yes" ]] || echo \
-      "${MINGW_PACKAGE_PREFIX}-gcc-fortran" \
-      "${MINGW_PACKAGE_PREFIX}-gcc-libgfortran" \
-      "${MINGW_PACKAGE_PREFIX}-libgfortran")
+    $([[ "$_enable_fortran" == "yes" ]] || echo "${MINGW_PACKAGE_PREFIX}-gcc-fortran")
     $([[ "$_enable_jit" == "yes" ]] || echo "${MINGW_PACKAGE_PREFIX}-libgccjit")
     $([[ "$_enable_lto" == "yes" ]] || echo \
       "${MINGW_PACKAGE_PREFIX}-gcc-lto-dump" \
@@ -450,7 +437,7 @@ package_gcc() {
     sed -i 's|%GCC_NAME%|gcc-'${_pkgver}'|g' "${pkgdir}${MINGW_PREFIX}/etc/gdbinit"
 
     # byte-compile python libraries
-    python -m compileall -o 0 -o 1 "${pkgdir}${MINGW_PREFIX}/share/gcc-${_pkgver}/"
+    python -m compileall -o 0 -o 1 -s "${pkgdir}" "${pkgdir}${MINGW_PREFIX}/share/gcc-${_pkgver}/"
   else
     rm -v "${pkgdir}${MINGW_PREFIX}/lib/libstdc++.dll.a-gdb.py"
     rm -vrf "${pkgdir}${MINGW_PREFIX}/share/gcc-${_pkgver}/"
