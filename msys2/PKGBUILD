@@ -179,7 +179,7 @@ build() {
     --disable-symvers \
     --with-system-zlib \
     --with-isl \
-    --with-zstd=/usr \
+    --with-zstd \
     --without-libiconv-prefix \
     --without-libintl-prefix
 
