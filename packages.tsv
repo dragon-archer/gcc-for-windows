@@ -15,17 +15,10 @@ mingw-w64-i686-libstdc__-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dr
 mingw-w64-i686-lto-dump-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-i686-lto-dump-17.0.0_20261220-0-any.pkg.tar.zst
 mingw-w64-x86_64-cc-libs-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-cc-libs-17.0.0_20261220-0-any.pkg.tar.zst
 mingw-w64-x86_64-gcc-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-gcc-17.0.0_20261220-0-any.pkg.tar.zst
-mingw-w64-x86_64-gcc-ada-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-gcc-ada-17.0.0_20261220-0-any.pkg.tar.zst
-mingw-w64-x86_64-gcc-fortran-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-gcc-fortran-17.0.0_20261220-0-any.pkg.tar.zst
 mingw-w64-x86_64-gcc-libs-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-gcc-libs-17.0.0_20261220-0-any.pkg.tar.zst
-mingw-w64-x86_64-gcc-objc-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-gcc-objc-17.0.0_20261220-0-any.pkg.tar.zst
-mingw-w64-x86_64-gcc-plugin-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-gcc-plugin-17.0.0_20261220-0-any.pkg.tar.zst
 mingw-w64-x86_64-libatomic-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-libatomic-17.0.0_20261220-0-any.pkg.tar.zst
 mingw-w64-x86_64-libgcc-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-libgcc-17.0.0_20261220-0-any.pkg.tar.zst
-mingw-w64-x86_64-libgccjit-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-libgccjit-17.0.0_20261220-0-any.pkg.tar.zst
-mingw-w64-x86_64-libgfortran-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-libgfortran-17.0.0_20261220-0-any.pkg.tar.zst
 mingw-w64-x86_64-libgomp-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-libgomp-17.0.0_20261220-0-any.pkg.tar.zst
-mingw-w64-x86_64-libobjc-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-libobjc-17.0.0_20261220-0-any.pkg.tar.zst
 mingw-w64-x86_64-libquadmath-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-libquadmath-17.0.0_20261220-0-any.pkg.tar.zst
 mingw-w64-x86_64-libstdc__-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-libstdc__-17.0.0_20261220-0-any.pkg.tar.zst
 mingw-w64-x86_64-lto-dump-17.0.0_20261220-0-any.pkg.tar.zst	https://github.com/dragon-archer/gcc-for-windows/releases/download/nightly-pacman/mingw-w64-x86_64-lto-dump-17.0.0_20261220-0-any.pkg.tar.zst
