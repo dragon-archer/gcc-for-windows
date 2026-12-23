@@ -6,7 +6,7 @@
 # Contributor: Kirill Müller <krlmlr@mailbox.org>
 # Contributor: dragon-archer <dragon-archer@outlook.com>
 
-if [[ ${CARCH} != i686 ]]; then
+if [[ ${MSYSTEM} != MINGW* ]]; then
   _enable_ada=yes
   _enable_doc=yes
   _enable_fortran=yes
@@ -20,7 +20,11 @@ else
   _enable_ada=no
   _enable_doc=no
   _enable_fortran=no
-  _enable_gdb=no
+  if [[ ${CARCH} == i686 ]]; then
+    _enable_gdb=no
+  else
+    _enable_gdb=yes
+  fi
   _enable_jit=no
   _enable_lto=yes
   _enable_objc=no
@@ -69,7 +73,7 @@ else
   _url=https://gcc.gnu.org/pub/gcc/snapshots/${_version}-${_snapshot}
 fi
 _libdir=lib/gcc/${CHOST}/${_pkgver}
-pkgrel=8
+pkgrel=9
 pkgdesc="The GNU Compiler Collection (mingw-w64)"
 arch=('any')
 mingw_arch=('mingw32' 'mingw64' 'ucrt64')
@@ -207,11 +211,11 @@ build() {
     _languages+=",jit"
   fi
 
-  # so libgomp DLL gets built despide static libdl
+  # so libgomp DLL gets built despite static libdl
   export lt_cv_deplibs_check_method='pass_all'
 
   # local-prefix and native-system-header-dir will be prefixed with sysroot, so don't add ${MINGW_PREFIX} here.
-  # --with-build-sysroot has to be an Windows path because it's used by gnatlink.exe, which launch xgcc.exe
+  # --with-build-sysroot has to be a Windows path because it's used by gnatlink.exe, which launches xgcc.exe
   # with `System.OS_Lib.Spawn` which doesn't convert paths.
   ../${_sourcedir}/configure \
     --prefix=${MINGW_PREFIX} \
