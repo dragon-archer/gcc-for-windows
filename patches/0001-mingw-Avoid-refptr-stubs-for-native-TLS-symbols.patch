@@ -1,0 +1,85 @@
+From efc246635d57216756eb0cad839d34df8eb24ae0 Mon Sep 17 00:00:00 2001
+From: Zhongteng Gui <dragon-archer@outlook.com>
+Date: Wed, 23 Dec 2026 16:28:28 +0800
+Subject: [PATCH] mingw: Avoid refptr stubs for native TLS symbols [PR129810]
+
+Recursive PIC address legalization can pass a native TLS symbol to
+legitimize_pe_coff_symbol. A refptr stub points into the PE TLS template,
+so indexed loads and stores miss the current thread's instance. Exclude
+TLS symbols from both ordinary refptr paths.
+
+	PR target/129810
+
+gcc/ChangeLog:
+
+	* config/mingw/winnt-dll.cc (legitimize_pe_coff_symbol): Exclude
+	TLS symbols from ordinary refptr generation.
+
+gcc/testsuite/ChangeLog:
+
+	* gcc.target/i386/pr129810.c: New test.
+
+Signed-off-by: Zhongteng Gui <dragon-archer@outlook.com>
+---
+ gcc/config/mingw/winnt-dll.cc            |  2 ++
+ gcc/testsuite/gcc.target/i386/pr129810.c | 28 ++++++++++++++++++++++++
+ 2 files changed, 30 insertions(+)
+ create mode 100644 gcc/testsuite/gcc.target/i386/pr129810.c
+
+diff --git a/gcc/config/mingw/winnt-dll.cc b/gcc/config/mingw/winnt-dll.cc
+index a28ae267fc9..c69e540c8d2 100644
+--- a/gcc/config/mingw/winnt-dll.cc
++++ b/gcc/config/mingw/winnt-dll.cc
+@@ -211,6 +211,7 @@ legitimize_pe_coff_symbol (rtx addr, bool inreg)
+ 
+   if (GET_CODE (addr) == SYMBOL_REF
+       && !is_imported_p (addr)
++      && !SYMBOL_REF_TLS_MODEL (addr)
+       && SYMBOL_REF_EXTERNAL_P (addr)
+       && SYMBOL_REF_DECL (addr))
+     return legitimize_pe_coff_extern_decl (addr, inreg);
+@@ -219,6 +220,7 @@ legitimize_pe_coff_symbol (rtx addr, bool inreg)
+       && GET_CODE (XEXP (addr, 0)) == PLUS
+       && GET_CODE (XEXP (XEXP (addr, 0), 0)) == SYMBOL_REF
+       && !is_imported_p (XEXP (XEXP (addr, 0), 0))
++      && !SYMBOL_REF_TLS_MODEL (XEXP (XEXP (addr, 0), 0))
+       && SYMBOL_REF_EXTERNAL_P (XEXP (XEXP (addr, 0), 0))
+       && SYMBOL_REF_DECL (XEXP (XEXP (addr, 0), 0)))
+     {
+diff --git a/gcc/testsuite/gcc.target/i386/pr129810.c b/gcc/testsuite/gcc.target/i386/pr129810.c
+new file mode 100644
+index 00000000000..7326db96529
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/i386/pr129810.c
+@@ -0,0 +1,28 @@
++/* { dg-do compile { target { x86_64-w64-mingw* && { ! ia32 } } } } */
++/* { dg-require-effective-target tls_native } */
++/* { dg-options "-O2 -mcmodel=medium" } */
++
++extern _Thread_local unsigned int tls_values[16];
++extern unsigned int ordinary_values[16];
++
++unsigned int
++read_tls (unsigned int index)
++{
++  return (tls_values + 8)[index];
++}
++
++void
++write_tls (unsigned int index, unsigned int value)
++{
++  (tls_values + 8)[index] = value;
++}
++
++unsigned int
++read_ordinary (unsigned int index)
++{
++  return (ordinary_values + 8)[index];
++}
++
++/* { dg-final { scan-assembler-not {\.refptr\.tls_values} } } */
++/* { dg-final { scan-assembler {tls_values@secrel32} } } */
++/* { dg-final { scan-assembler {\.refptr\.ordinary_values} } } */
+-- 
+2.56.1.windows.2
+
