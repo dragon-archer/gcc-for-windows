@@ -184,10 +184,6 @@ build() {
     --without-libintl-prefix
 
   make STAGE1_CFLAGS="-O2"
-  if [[ ${GITHUB_ACTIONS:-} == true ]]; then
-    printf '%(%FT%T%z)T make finished\n' -1 > "${LOGDEST}/make-finished.log"
-  fi
-  echo "[DEBUG] Build finished"
 }
 
 #check() {
