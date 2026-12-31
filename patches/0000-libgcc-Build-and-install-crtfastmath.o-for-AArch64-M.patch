@@ -1,0 +1,34 @@
+From 59c4ad56ce33ccad91d4c0b6bf3125ac8aa3b86f Mon Sep 17 00:00:00 2001
+From: Zhongteng Gui <dragon-archer@outlook.com>
+Date: Tue, 29 Dec 2026 23:52:46 +0800
+Subject: [PATCH] libgcc: Build and install crtfastmath.o for AArch64 MinGW
+
+The MinGW driver links crtfastmath.o when building executables with
+-ffast-math.  AArch64 MinGW already includes t-crtfm, but crtfastmath.o
+is missing from extra_parts, so libgcc neither builds nor installs it.
+
+libgcc/ChangeLog:
+
+	* config.host (aarch64-*-mingw*): Add crtfastmath.o to
+	extra_parts.
+
+Signed-off-by: Zhongteng Gui <dragon-archer@outlook.com>
+---
+ libgcc/config.host | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/libgcc/config.host b/libgcc/config.host
+index ab539932672..3001cc08921 100644
+--- a/libgcc/config.host
++++ b/libgcc/config.host
+@@ -465,6 +465,7 @@ aarch64-*-mingw*)
+ 	tmake_file="${tmake_file} ${cpu_type}/t-mingw"
+ 	tmake_file="${tmake_file} ${cpu_type}/t-lse"
+ 	tmake_file="${tmake_file} t-crtfm"
++	extra_parts="$extra_parts crtfastmath.o"
+ 	;;
+ alpha*-*-linux*)
+ 	tmake_file="${tmake_file} alpha/t-alpha alpha/t-ieee t-crtfm alpha/t-linux"
+-- 
+2.56.1.windows.2
+

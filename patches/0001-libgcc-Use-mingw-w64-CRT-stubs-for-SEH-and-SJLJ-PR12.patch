@@ -1,0 +1,97 @@
+From 365b9370bc6d293fe74c805f7dcdc2d7962cd676 Mon Sep 17 00:00:00 2001
+From: Zhongteng Gui <dragon-archer@outlook.com>
+Date: Fri, 1 Jan 2027 05:42:35 +0800
+Subject: [PATCH 1/2] libgcc: Use mingw-w64 CRT stubs for SEH and SJLJ
+ [PR127366]
+
+On x86 MinGW, only DW2 needs crtbegin.o and crtend.o to register and
+deregister unwind information.  With SEH or SJLJ, the constructor in
+crtend.o calls __gcc_register_frame, which by default registers an empty
+atexit callback.  This pulls the mingw-w64 atexit implementation into
+DLLs that would otherwise not need it.
+
+Use the empty objects supplied by mingw-w64 for SEH and SJLJ.  Check the
+exception model selected for each multilib so that 32-bit DW2 builds
+still get the libgcc objects.  Keep the existing objects for the
+original MinGW.org runtime.
+
+Group the MinGW extra_parts settings, including crtfastmath.o for
+AArch64, in a single case.
+
+	PR libgcc/127366
+
+libgcc/ChangeLog:
+
+	* config.host (aarch64-*-mingw*, i[34567]86-*-mingw*,
+	x86_64-*-mingw*): Move extra_parts to a common case.
+	(*-*-mingw*): Don't build crtbegin.o and crtend.o for SEH and
+	SJLJ under mingw-w64.
+
+Signed-off-by: Zhongteng Gui <dragon-archer@outlook.com>
+---
+ libgcc/config.host | 28 +++++++++++++++++++---------
+ 1 file changed, 19 insertions(+), 9 deletions(-)
+
+diff --git a/libgcc/config.host b/libgcc/config.host
+index 3001cc08921..11b34c865a1 100644
+--- a/libgcc/config.host
++++ b/libgcc/config.host
+@@ -465,7 +465,6 @@ aarch64-*-mingw*)
+ 	tmake_file="${tmake_file} ${cpu_type}/t-mingw"
+ 	tmake_file="${tmake_file} ${cpu_type}/t-lse"
+ 	tmake_file="${tmake_file} t-crtfm"
+-	extra_parts="$extra_parts crtfastmath.o"
+ 	;;
+ alpha*-*-linux*)
+ 	tmake_file="${tmake_file} alpha/t-alpha alpha/t-ieee t-crtfm alpha/t-linux"
+@@ -883,10 +882,6 @@ x86_64-*-cygwin*)
+ 	tmake_file="${tmake_file} ${tmake_eh_file} ${tmake_dlldir_file} mingw/t-slibgcc-cygming mingw/t-cygming i386/t-cygwin t-crtfm t-dfprules i386/t-chkstk"
+ 	;;
+ i[34567]86-*-mingw*)
+-	extra_parts="crtbegin.o crtend.o crtfastmath.o"
+-	if test x$enable_vtable_verify = xyes; then
+-		extra_parts="$extra_parts vtv_start.o vtv_end.o vtv_start_preinit.o vtv_end_preinit.o"
+-	fi
+ 	case ${target_thread_file} in
+ 	  win32)
+ 	    tmake_thr_file="mingw/t-gthr-win32"
+@@ -942,10 +937,6 @@ x86_64-*-mingw*)
+ 		tmake_dlldir_file="i386/t-dlldir-x"
+ 	fi
+ 	tmake_file="${tmake_file} ${tmake_eh_file} ${tmake_thr_file} ${tmake_dlldir_file} mingw/t-slibgcc-cygming mingw/t-slibgcc-mingw mingw/t-cygming i386/t-mingw32 t-dfprules t-crtfm i386/t-chkstk"
+-	extra_parts="$extra_parts crtbegin.o crtend.o crtfastmath.o"
+-	if test x$enable_vtable_verify = xyes; then
+-		extra_parts="$extra_parts vtv_start.o vtv_end.o vtv_start_preinit.o vtv_end_preinit.o"
+-	fi
+ 	;;
+ ia64*-*-elf*)
+ 	extra_parts="$extra_parts crtbeginS.o crtendS.o crtfastmath.o"
+@@ -1576,6 +1567,25 @@ nvptx-*)
+ 	;;
+ esac
+ 
++case ${host} in
++*-*-mingw*)
++	# Only DW2 needs frame registration.  For SEH and SJLJ the driver
++	# can use the empty crtbegin.o and crtend.o supplied by mingw-w64.
++	case ${host}:${tmake_eh_file} in
++		aarch64-*-*:* | *-w64-*:mingw/t-seh-eh | *-w64-*:i386/t-sjlj-eh)
++			;;
++		*)
++			extra_parts="$extra_parts crtbegin.o crtend.o"
++			;;
++	esac
++	extra_parts="$extra_parts crtfastmath.o"
++	if test "${cpu_type}" = i386 && test x$enable_vtable_verify = xyes; then
++		extra_parts="$extra_parts vtv_start.o vtv_end.o"
++		extra_parts="$extra_parts vtv_start_preinit.o vtv_end_preinit.o"
++	fi
++	;;
++esac
++
+ case ${host} in
+ i[34567]86-*-* | x86_64-*-*)
+ 	case ${host} in
+-- 
+2.56.1.windows.2
+
