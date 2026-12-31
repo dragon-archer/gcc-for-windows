@@ -1,0 +1,101 @@
+From 120e50bc696955aeebd3c62c66b35fee4fc9946a Mon Sep 17 00:00:00 2001
+From: LIU Hao <lh_mouse@126.com>
+Date: Fri, 25 Dec 2026 19:30:00 +0800
+Subject: [PATCH] x86-64: keep the target of a return-slot call in memory
+ [PR129861]
+
+RTL expansion assigns a pseudo register to a local aggregate variable
+whose mode is not BLKmode and whose address does not escape.  If such a
+variable is the target of a call returning in memory with the return
+slot optimization, expand_call cannot use it as the return slot (the
+target is not a MEM) and falls back to a temporary stack slot, copying
+the whole object into the pseudo afterwards.  For a 16-byte structure
+the TImode pseudo is later split by lower-subreg into two DImode loads,
+which may defeat store-to-load forwarding in the caller.
+
+Force the variable onto the stack in discover_nonconstant_array_refs in
+this case, so that the return slot optimization succeeds and the fields
+are read in their own modes.
+
+gcc/ChangeLog:
+
+	PR target/129861
+	* cfgexpand.cc (discover_nonconstant_array_refs): Force a variable
+	that is the target of a call which returns in memory in memory.
+
+gcc/testsuite/ChangeLog:
+
+	PR target/129861
+	* gcc.target/i386/pr129861.c: New test.
+
+Assisted-by: DeepSeek V4.1 Flash
+Signed-off-by: LIU Hao <lh_mouse@126.com>
+---
+ gcc/cfgexpand.cc                         | 16 ++++++++++++++
+ gcc/testsuite/gcc.target/i386/pr129861.c | 27 ++++++++++++++++++++++++
+ 2 files changed, 43 insertions(+)
+ create mode 100644 gcc/testsuite/gcc.target/i386/pr129861.c
+
+diff --git a/gcc/cfgexpand.cc b/gcc/cfgexpand.cc
+index 637a5a75cd1f..669d6d7d5ac2 100644
+--- a/gcc/cfgexpand.cc
++++ b/gcc/cfgexpand.cc
+@@ -6867,6 +6867,22 @@ discover_nonconstant_array_refs (bitmap forced_stack_vars)
+ 		    && use_register_for_decl (cand))
+ 		  bitmap_set_bit (forced_stack_vars, DECL_UID (cand));
+ 	      }
++	    else if (call
++		     && gimple_call_lhs (call)
++		     && gimple_call_return_slot_opt_p (call)
++		     && aggregate_value_p (TREE_TYPE (gimple_call_lhs (call)),
++					   gimple_call_fntype (call)))
++	      {
++		/* A call that returns an aggregate in memory should leave
++		   it in memory and not in a pseudo register.  */
++		tree cand = get_base_address (gimple_call_lhs (call));
++		if (cand
++		    && VAR_P (cand)
++		    && !TREE_STATIC (cand)
++		    && !DECL_EXTERNAL (cand)
++		    && use_register_for_decl (cand))
++		  bitmap_set_bit (forced_stack_vars, DECL_UID (cand));
++	      }
+ 	    if (gimple_vdef (stmt))
+ 	      {
+ 		tree t = gimple_get_lhs (stmt);
+diff --git a/gcc/testsuite/gcc.target/i386/pr129861.c b/gcc/testsuite/gcc.target/i386/pr129861.c
+new file mode 100644
+index 000000000000..e07bc37d862f
+--- /dev/null
++++ b/gcc/testsuite/gcc.target/i386/pr129861.c
+@@ -0,0 +1,27 @@
++/* PR target/129861 */
++/* { dg-do compile { target lp64 } } */
++/* { dg-options "-O2 -mabi=ms -fdump-rtl-expand" } */
++
++struct S
++{
++  unsigned char cls;
++  _Bool sign;
++  int exp;
++  unsigned long long mant;
++};
++
++extern struct S split (double);
++
++unsigned long long
++use (double x)
++{
++  /* Returning a 16-byte aggregate via the MS ABI return slot must not make
++     the caller load the whole object in one go: that load covers the padding
++     between the fields, which the callee stores never write, so store-to-load
++     forwarding fails.  The variable receiving the return slot has to stay in
++     memory so that its fields are read with their own modes.  */
++  struct S r = split (x);
++  return r.cls + r.sign + r.exp + r.mant;
++}
++
++/* { dg-final { scan-rtl-dump-not "reg/v:TI" "expand" } } */
+-- 
+2.56.1
+
