@@ -1,0 +1,113 @@
+From b06d227ad10304b4b5f5c257527e8e13b539e020 Mon Sep 17 00:00:00 2001
+From: Zhongteng Gui <dragon-archer@outlook.com>
+Date: Fri, 1 Jan 2027 05:53:06 +0800
+Subject: [PATCH 2/2] mingw-w64: Link crtbegin.o and crtend.o only for DW2
+
+The mingw-w64 runtime provides empty crtbegin.o and crtend.o files.
+Omit them from the link when libgcc does not need to register unwind
+information.  This also avoids picking up stale copies from an earlier
+GCC installation.
+
+Use SPEC_32 to select the two files for 32-bit DW2 multilibs.  Keep the
+original MinGW.org specs unchanged.
+
+gcc/ChangeLog:
+
+	* config/i386/mingw-w64.h (MINGW_CRTSTUFF_SPEC): Define for
+	32-bit DW2 only.
+	(STARTFILE_SPEC): Use it for crtbegin.o.
+	* config/mingw/mingw32.h (MINGW_CRTSTUFF_SPEC): Define.
+	(STARTFILE_SPEC, ENDFILE_SPEC): Use it for crtbegin.o and
+	crtend.o.
+
+libgcc/ChangeLog:
+
+	* config.host (*-*-mingw*): Update comment.
+
+Signed-off-by: Zhongteng Gui <dragon-archer@outlook.com>
+---
+ gcc/config/i386/mingw-w64.h | 10 +++++++++-
+ gcc/config/mingw/mingw32.h  | 12 ++++++++++--
+ libgcc/config.host          |  3 +--
+ 3 files changed, 20 insertions(+), 5 deletions(-)
+
+diff --git a/gcc/config/i386/mingw-w64.h b/gcc/config/i386/mingw-w64.h
+index b9f2fdd25c8..91796ddb926 100644
+--- a/gcc/config/i386/mingw-w64.h
++++ b/gcc/config/i386/mingw-w64.h
+@@ -33,6 +33,14 @@ along with GCC; see the file COPYING3.  If not see
+    -lmingwex %{!mcrtdll=*:-lmsvcrt} %{mcrtdll=*:-l%*} \
+    -lkernel32 " MCFGTHREAD_SPEC
+ 
++/* Only 32-bit DW2 multilibs need crtbegin.o and crtend.o.  */
++#undef MINGW_CRTSTUFF_SPEC
++#if DWARF2_UNWIND_INFO
++#define MINGW_CRTSTUFF_SPEC(file) "%{" SPEC_32 ":" file "}"
++#else
++#define MINGW_CRTSTUFF_SPEC(file) ""
++#endif
++
+ /* For -mpc32, -mpc64 and -mpc80, link the mingw-w64 runtime's CRT_fp4.o,
+    CRT_fp8.o or CRT_fp10.o.  Each provides an _fpreset that sets the x87
+    precision; the CRT calls it at startup and from fesetenv (FE_DFL_ENV).
+@@ -42,7 +50,7 @@ along with GCC; see the file COPYING3.  If not see
+   %{!shared:%{!mdll:%{!municode:crt2%O%s}}} \
+   %{!shared:%{!mdll:%{municode:crt2u%O%s}}} \
+   %{pg:gcrt2%O%s} \
+-  crtbegin.o%s \
++  " MINGW_CRTSTUFF_SPEC ("crtbegin.o%s") " \
+   %{mpc32:CRT_fp4.o%s} \
+   %{mpc64:CRT_fp8.o%s} \
+   %{mpc80:CRT_fp10.o%s} \
+diff --git a/gcc/config/mingw/mingw32.h b/gcc/config/mingw/mingw32.h
+index 8d24f8a7c36..3c627508157 100644
+--- a/gcc/config/mingw/mingw32.h
++++ b/gcc/config/mingw/mingw32.h
+@@ -213,12 +213,20 @@ along with GCC; see the file COPYING3.  If not see
+    -lmingwex %{!mcrtdll=*:-lmsvcrt} %{mcrtdll=*:-l%*} \
+    -lkernel32 " MCFGTHREAD_SPEC
+ 
++/* The original MinGW runtime always uses the libgcc start and end files.
++   AArch64 does not need DW2 frame registration.  */
++#ifdef TARGET_AARCH64_MS_ABI
++#define MINGW_CRTSTUFF_SPEC(file) ""
++#else
++#define MINGW_CRTSTUFF_SPEC(file) file
++#endif
++
+ #undef STARTFILE_SPEC
+ #define STARTFILE_SPEC " \
+   %{shared|mdll:dllcrt2%O%s} \
+   %{!shared:%{!mdll:crt2%O%s}} \
+   %{pg:gcrt2%O%s} \
+-  crtbegin.o%s \
++  " MINGW_CRTSTUFF_SPEC ("crtbegin.o%s") " \
+   %{fvtable-verify=none:%s; \
+     fvtable-verify=preinit:vtv_start.o%s; \
+     fvtable-verify=std:vtv_start.o%s}"
+@@ -230,7 +238,7 @@ along with GCC; see the file COPYING3.  If not see
+    %{fvtable-verify=none:%s; \
+     fvtable-verify=preinit:vtv_end.o%s; \
+     fvtable-verify=std:vtv_end.o%s} \
+-  crtend.o%s"
++  " MINGW_CRTSTUFF_SPEC ("crtend.o%s")
+ 
+ /* Override startfile prefix defaults.  */
+ #ifndef STANDARD_STARTFILE_PREFIX_1
+diff --git a/libgcc/config.host b/libgcc/config.host
+index 11b34c865a1..6b054f23c0e 100644
+--- a/libgcc/config.host
++++ b/libgcc/config.host
+@@ -1569,8 +1569,7 @@ esac
+ 
+ case ${host} in
+ *-*-mingw*)
+-	# Only DW2 needs frame registration.  For SEH and SJLJ the driver
+-	# can use the empty crtbegin.o and crtend.o supplied by mingw-w64.
++	# Keep this in sync with MINGW_CRTSTUFF_SPEC in the driver.
+ 	case ${host}:${tmake_eh_file} in
+ 		aarch64-*-*:* | *-w64-*:mingw/t-seh-eh | *-w64-*:i386/t-sjlj-eh)
+ 			;;
+-- 
+2.56.1.windows.2
+
