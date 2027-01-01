@@ -1,0 +1,83 @@
+From 5747b2aef40d863e065b622f61967e12022f9b4b Mon Sep 17 00:00:00 2001
+From: Zhongteng Gui <dragon-archer@outlook.com>
+Date: Fri, 1 Jan 2027 03:25:57 +0800
+Subject: [PATCH v4 2/2] mingw: Reject DLL attributes on thread-local static
+ data members
+
+The fix for PR target/80881 rejects dllimport and dllexport on Win32 TLS
+variables.  Static data members inherit these attributes from their
+class without going through handle_dll_attribute.
+
+For a thread_local member of a dllimport class, this can make the TLS
+wrapper call an imported initialization function while accessing the
+variable through the current module's TLS index.
+
+Diagnose both attributes before propagating them to thread-local static
+data members, using the same diagnostics as for explicit attributes.
+
+gcc/ChangeLog:
+
+	* config/mingw/winnt-cxx.cc (maybe_add_dllimport): Reject
+	dllimport on thread-local static data members for Win32 TLS.
+	(maybe_add_dllexport): Likewise for dllexport.
+
+gcc/testsuite/ChangeLog:
+
+	* g++.target/i386/tls-attr-dll.C: New test.
+
+Assisted-by: GPT 6.3 Astra and Sashiko
+Signed-off-by: Zhongteng Gui <dragon-archer@outlook.com>
+---
+ gcc/config/mingw/winnt-cxx.cc                |  8 ++++++--
+ gcc/testsuite/g++.target/i386/tls-attr-dll.C | 15 +++++++++++++++
+ 2 files changed, 21 insertions(+), 2 deletions(-)
+ create mode 100644 gcc/testsuite/g++.target/i386/tls-attr-dll.C
+
+diff --git a/gcc/config/mingw/winnt-cxx.cc b/gcc/config/mingw/winnt-cxx.cc
+index aebb3030790..4cb65ed1795 100644
+--- a/gcc/config/mingw/winnt-cxx.cc
++++ b/gcc/config/mingw/winnt-cxx.cc
+@@ -75,13 +75,17 @@ i386_pe_type_dllexport_p (tree decl)
+ 
+ static inline void maybe_add_dllimport (tree decl)
+ {
+-  if (i386_pe_type_dllimport_p (decl))
++  if (TARGET_WIN32_TLS && VAR_P (decl) && DECL_THREAD_LOCAL_P (decl))
++    error ("thread-local variable %q+D declared as dllimport", decl);
++  else if (i386_pe_type_dllimport_p (decl))
+     DECL_DLLIMPORT_P (decl) = 1;
+ }
+ 
+ static inline void maybe_add_dllexport (tree decl)
+ {
+-  if (i386_pe_type_dllexport_p (decl))
++  if (TARGET_WIN32_TLS && VAR_P (decl) && DECL_THREAD_LOCAL_P (decl))
++    error ("thread-local variable %q+D declared as dllexport", decl);
++  else if (i386_pe_type_dllexport_p (decl))
+     {
+       tree decl_attrs = DECL_ATTRIBUTES (decl);
+       if (lookup_attribute ("dllexport", decl_attrs) != NULL_TREE)
+diff --git a/gcc/testsuite/g++.target/i386/tls-attr-dll.C b/gcc/testsuite/g++.target/i386/tls-attr-dll.C
+new file mode 100644
+index 00000000000..d3b30a17a33
+--- /dev/null
++++ b/gcc/testsuite/g++.target/i386/tls-attr-dll.C
+@@ -0,0 +1,15 @@
++// { dg-do compile { target { *-*-mingw* && c++11 } } }
++
++struct __attribute__((dllimport)) A
++{
++  static __thread int x;     // { dg-error "thread-local .*dllimport" }
++  static thread_local int y; // { dg-error "thread-local .*dllimport" }
++  static int z;
++};
++
++struct __attribute__((dllexport)) B
++{
++  static __thread int x;     // { dg-error "thread-local .*dllexport" }
++  static thread_local int y; // { dg-error "thread-local .*dllexport" }
++  static int z;
++};
+-- 
+2.56.1.windows.2
+
