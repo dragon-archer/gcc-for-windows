@@ -1,0 +1,170 @@
+From 8f1852e913de3759bb069137395ec7dcc0a24e24 Mon Sep 17 00:00:00 2001
+From: Zhongteng Gui <dragon-archer@outlook.com>
+Date: Fri, 1 Jan 2027 14:51:17 +0800
+Subject: [PATCH] mingw-w64: Avoid a redundant call to __main [PR121733]
+
+The mingw-w64 startup code calls __main before entering main or wmain.
+So emitting a second call at the start of main is redundant.
+
+Define HAS_INIT_SECTION only when building the compiler.  Defining it
+for libgcc would drop __main and __do_global_ctors from __main.o while
+retaining __do_global_dtors.  Keep all three symbols in the same archive
+member so that either libmingw32.a or libgcc.a can supply them.
+
+Custom startup code that bypasses the CRT must call __main explicitly if
+it relies on global constructors or destructors.
+
+	PR target/121733
+
+gcc/ChangeLog:
+
+	* config/aarch64/cygming.h (HAS_INIT_SECTION): Define unless
+	USED_FOR_TARGET is defined.
+	* config/i386/mingw-w64.h (HAS_INIT_SECTION): Likewise.
+	* doc/invoke.texi (-nostartfiles): Document the mingw-w64
+	startup requirements.
+
+gcc/testsuite/ChangeLog:
+
+	* c-c++-common/pr121733-1.c: New test.
+	* c-c++-common/pr121733-2.c: New test.
+
+Signed-off-by: Zhongteng Gui <dragon-archer@outlook.com>
+---
+ gcc/config/aarch64/cygming.h            |  9 +++++
+ gcc/config/i386/mingw-w64.h             |  9 +++++
+ gcc/doc/invoke.texi                     |  5 +++
+ gcc/testsuite/c-c++-common/pr121733-1.c | 10 ++++++
+ gcc/testsuite/c-c++-common/pr121733-2.c | 47 +++++++++++++++++++++++++
+ 5 files changed, 80 insertions(+)
+ create mode 100644 gcc/testsuite/c-c++-common/pr121733-1.c
+ create mode 100644 gcc/testsuite/c-c++-common/pr121733-2.c
+
+diff --git a/gcc/config/aarch64/cygming.h b/gcc/config/aarch64/cygming.h
+index 43a98f72125..68d0951c55b 100644
+--- a/gcc/config/aarch64/cygming.h
++++ b/gcc/config/aarch64/cygming.h
+@@ -29,6 +29,15 @@ along with GCC; see the file COPYING3.  If not see
+ #undef DWARF2_UNWIND_INFO
+ #define DWARF2_UNWIND_INFO 0
+ 
++/* The mingw-w64 CRT calls __main before main.  Define HAS_INIT_SECTION
++   to avoiding emitting redundant call to __main.
++   Not defining when USED_FOR_TARGET to keep __main, __do_global_ctors
++   and __do_global_dtors together in libgcc.a, instead of only having
++   __do_global_dtors.  */
++#ifndef USED_FOR_TARGET
++#define HAS_INIT_SECTION
++#endif
++
+ #define FASTCALL_PREFIX '@'
+ 
+ #define print_reg(rtx, code, file) (gcc_unreachable ())
+diff --git a/gcc/config/i386/mingw-w64.h b/gcc/config/i386/mingw-w64.h
+index 91796ddb926..86d2ada609a 100644
+--- a/gcc/config/i386/mingw-w64.h
++++ b/gcc/config/i386/mingw-w64.h
+@@ -21,6 +21,15 @@ along with GCC; see the file COPYING3.  If not see
+ 
+ /* Based on gcc/config/mingw/mingw32.h */
+ 
++/* The mingw-w64 CRT calls __main before main.  Define HAS_INIT_SECTION
++   to avoiding emitting redundant call to __main.
++   Not defining when USED_FOR_TARGET to keep __main, __do_global_ctors
++   and __do_global_dtors together in libgcc.a, instead of only having
++   __do_global_dtors.  */
++#ifndef USED_FOR_TARGET
++#define HAS_INIT_SECTION
++#endif
++
+ /* Enable -municode feature.  */
+ 
+ #undef CPP_SPEC
+diff --git a/gcc/doc/invoke.texi b/gcc/doc/invoke.texi
+index 31295c377bb..d17052adbe5 100644
+--- a/gcc/doc/invoke.texi
++++ b/gcc/doc/invoke.texi
+@@ -18806,6 +18806,11 @@ Do not use the standard system startup files when linking.
+ The standard system libraries are used normally, unless @option{-nostdlib},
+ @option{-nolibc}, or @option{-nodefaultlibs} is used.
+ 
++On mingw-w64 targets, the standard startup code calls @code{__main} to
++run global constructors and register global destructors.  If you replace
++this startup code and rely on these initializers, call @code{__main}
++before calling @code{main} or @code{wmain}.
++
+ @opindex nodefaultlibs
+ @item -nodefaultlibs
+ Do not use the standard system libraries when linking.
+diff --git a/gcc/testsuite/c-c++-common/pr121733-1.c b/gcc/testsuite/c-c++-common/pr121733-1.c
+new file mode 100644
+index 00000000000..18c57d5751d
+--- /dev/null
++++ b/gcc/testsuite/c-c++-common/pr121733-1.c
+@@ -0,0 +1,10 @@
++/* PR target/121733 */
++/* { dg-do compile { target *-w64-mingw* } } */
++
++int
++main (void)
++{
++  return 0;
++}
++
++/* { dg-final { scan-assembler-not "__main" } } */
+diff --git a/gcc/testsuite/c-c++-common/pr121733-2.c b/gcc/testsuite/c-c++-common/pr121733-2.c
+new file mode 100644
+index 00000000000..326bb7d348b
+--- /dev/null
++++ b/gcc/testsuite/c-c++-common/pr121733-2.c
+@@ -0,0 +1,47 @@
++/* PR target/121733 */
++/* { dg-do run { target *-w64-mingw* } } */
++
++#include <stdlib.h>
++
++#ifdef __cplusplus
++extern "C" void __main (void);
++#else
++extern void __main (void);
++#endif
++
++static int state;
++
++static void
++check (void)
++{
++  if (state != 3)
++    abort ();
++}
++
++static void __attribute__ ((constructor))
++ctor (void)
++{
++  /* The CRT registers the destructor runner after running constructors.  */
++  if (state != 0 || atexit (check) != 0)
++    abort ();
++  state = 1;
++}
++
++static void __attribute__ ((destructor))
++dtor (void)
++{
++  if (state != 2)
++    abort ();
++  state = 3;
++}
++
++int
++main (void)
++{
++  if (state != 1)
++    abort ();
++  /* An explicit call, as in code built by older GCC, must be harmless.  */
++  __main ();
++  state = 2;
++  return 0;
++}
+-- 
+2.56.1.windows.2
+
